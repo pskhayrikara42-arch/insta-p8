@@ -14,6 +14,7 @@ import {
   verifyIdOwnership,
   sleep,
   buildFollowGateCard,
+  buildCommentGateCard,
   GRAPH,
 } from "@/lib/instagram-api"
 import { generateAIReply } from "@/lib/ai-reply"
@@ -395,7 +396,7 @@ export async function POST(request: NextRequest) {
                           await sendCardDM(
                             user.access_token,
                             { comment_id: commentId },
-                            buildFollowGateCard({ username: user.username, ruleId: match.id }),
+                            buildCommentGateCard(user.username),
                           )
                         }
                       } else {
@@ -411,7 +412,7 @@ export async function POST(request: NextRequest) {
                             await sendCardDM(
                               user.access_token,
                               { comment_id: commentId },
-                              buildFollowGateCard({ username: user.username, ruleId: match.id }),
+                              buildCommentGateCard(user.username),
                             )
                           }
                         } else {
