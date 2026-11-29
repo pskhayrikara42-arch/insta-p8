@@ -43,6 +43,10 @@ const DEFAULT_PUBLIC_REPLIES = [
   "Bilgiler DM'de 📩 Gelmediyse İstekler klasörünüze bakın.\n⚠️ Size mesaj atabilmem için DM kutunuzun açık olması gerekiyor. Mesaj istekleriniz (dış alımlar) kapalıysa mesaj gönderilmez. Kapalıysa açıp aynı yorumu tekrar yazın.",
 ]
 
+// Takip etmeyen birine verilen herkese açık yorum yanıtı (içerik değil, takip kartı DM'de)
+const GATE_PUBLIC_REPLY =
+  "Seni DM'den bilgilendirdim 📩 İçeriği almak için önce takip et, sonra yorumu tekrar yaz. Mesaj gelmediyse İstekler klasörüne bak."
+
 // Max times we'll send the gate card for an unverifiable follow status on a single unlock event.
 // After this, we send a single "couldn't verify your follow" message and stop spamming the user.
 const UNLOCK_GATE_MAX_ATTEMPTS = 3
@@ -390,7 +394,7 @@ export async function POST(request: NextRequest) {
                       } else if (followResult.follows === false) {
                         console.log(`[webhook] 🔒 Comment follower gate: @${senderId} doesn't follow @${user.username}`)
                         if (replyMode !== "dm_only") {
-                          await replyToComment(user.access_token, commentId, getPublicReply())
+                          await replyToComment(user.access_token, commentId, GATE_PUBLIC_REPLY)
                         }
                         if (replyMode !== "public_only") {
                           await sendCardDM(
@@ -406,7 +410,7 @@ export async function POST(request: NextRequest) {
                           // Auth/permission failure — fail CLOSED: send gate card
                           console.warn(`[webhook] ⚠️ Comment follower gate auth failure for @${senderId}; sending gate`)
                           if (replyMode !== "dm_only") {
-                            await replyToComment(user.access_token, commentId, getPublicReply())
+                            await replyToComment(user.access_token, commentId, GATE_PUBLIC_REPLY)
                           }
                           if (replyMode !== "public_only") {
                             await sendCardDM(
