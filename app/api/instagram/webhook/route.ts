@@ -185,7 +185,8 @@ async function verifyFollowStatus(igScopedId: string, pageAccessToken: string): 
       const errorText = await response.text()
       console.error(`[webhook] Follow status check failed: ${response.status} ${errorText}`)
       // Distinguish auth failures (fail closed) from transient (fail open)
-      if (response.status === 401 || response.status === 403) {
+      // 400 = Meta takip durumunu veremiyor (kişi henüz DM'de etkileşmedi) → takip kartı gönder
+      if (response.status === 400 || response.status === 401 || response.status === 403) {
         return { follows: null, error: 'auth' }
       }
       // 5xx, 429, network timeout, etc. → transient, fail open
