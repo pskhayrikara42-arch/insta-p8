@@ -1,3 +1,4 @@
+import { GRAPH, resolveIgId } from "@/lib/instagram-api"
 import { type NextRequest, NextResponse } from "next/server"
 import { getSupabaseServerClient } from "@/lib/supabase-server"
 
@@ -24,7 +25,8 @@ export async function GET(request: NextRequest) {
     // 2. Fetch Media (Smart Method: /me/media)
     // Ye 'instagram.com' use karega jo aapke token ke saath compatible hai.
     // Hum '/me' use kar rahe hain taaki ID mismatch ka lafda hi na ho.
-    const url = `https://graph.instagram.com/me/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp&limit=24&access_token=${user.access_token}`
+    const igId = await resolveIgId(user.access_token)
+    const url = `${GRAPH}/${igId}/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp&limit=24&access_token=${encodeURIComponent(user.access_token)}`
 
     console.log("[v0] Fetching Media from:", url)
 
