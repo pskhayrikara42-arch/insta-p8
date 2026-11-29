@@ -38,7 +38,9 @@ function isValidSignature(rawBody: string, signatureHeader: string | null): bool
   })
 }
 
-const DEFAULT_PUBLIC_REPLIES = ["Check your DMs! 📥", "Sent! 🔥", "Check inbox! ✨"]
+const DEFAULT_PUBLIC_REPLIES = [
+  "Bilgiler DM'de 📩 Gelmediyse İstekler klasörünüze bakın.\n⚠️ Size mesaj atabilmem için DM kutunuzun açık olması gerekiyor. Mesaj istekleriniz (dış alımlar) kapalıysa mesaj gönderilmez. Kapalıysa açıp aynı yorumu tekrar yazın.",
+]
 
 // Max times we'll send the gate card for an unverifiable follow status on a single unlock event.
 // After this, we send a single "couldn't verify your follow" message and stop spamming the user.
@@ -75,16 +77,36 @@ function pickRandom<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]
 }
 
+// Türkçe duyarsız karşılaştırma: büyük/küçük harf, İ/ı/i, ç/ğ/ö/ş/ü farkı ve fazla boşluk yok sayılır
+// ("TERCİH DANIŞMANLIĞI" = "tercih danismanligi" = "Tercih danışmanlığı").
+function normalizeTr(s: string): string {
+  return (s || "")
+    .replace(/İ/g, "i")
+    .replace(/I/g, "ı")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/ı/g, "i")
+    .replace(/ç/g, "c")
+    .replace(/ğ/g, "g")
+    .replace(/ö/g, "o")
+    .replace(/ş/g, "s")
+    .replace(/ü/g, "u")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
 function keywordMatches(triggerValue: string, text: string): boolean {
+  const t = normalizeTr(text)
   return triggerValue
     .split(",")
-    .map((k: string) => k.trim())
+    .map((k: string) => normalizeTr(k))
     .filter(Boolean)
     .some((k: string) => {
       try {
-        return new RegExp(`\\b${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(text)
+        return new RegExp(`(^|[^a-z0-9])${k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}($|[^a-z0-9])`).test(t)
       } catch {
-        return text.includes(k.toLowerCase())
+        return t.includes(k)
       }
     })
 }
@@ -703,7 +725,7 @@ export async function POST(request: NextRequest) {
                         } else if (followResult.follows === false) {
                           await clearUnlockAttempts(attemptKey)
                           console.log(`[webhook] ❌ DM unlock rejected: @${senderId} still doesn't follow`)
-                          const result = await sendCardDM(user.access_token, { id: senderId }, buildFollowGateCard({ username: user.username, ruleId: match.id, title: "❌ Not Following Yet!", subtitle: `We couldn't verify your follow. Please follow @${user.username} and click the button again.` }))
+                          const result = await sendCardDM(user.access_token, { id: senderId }, buildFollowGateCard({ username: user.username, ruleId: match.id, title: "❌ Henüz takip etmiyorsun", subtitle: `Takibini göremedik. @${user.username} hesabını takip edip tekrar bas.` }))
                           const conv = await incomingSaved
                           if (result?.ok && conv) {
                             try {
@@ -729,7 +751,7 @@ export async function POST(request: NextRequest) {
                                                     const result = await sendTextDM(
                                                       user.access_token,
                                                       { id: senderId },
-                                                      "⚠️ We couldn't verify your follow yet. Please reach out if this keeps happening.",
+                                                      "⚠️ Takibini henüz doğrulayamadık. Sorun sürerse bana buradan yaz.",
                                                     )
                                                     const conv = await incomingSaved
                                                     if (result?.ok && conv) {
@@ -749,7 +771,7 @@ export async function POST(request: NextRequest) {
                                                     }
                                                   } else {
                                                     console.warn(`[webhook] ⚠️ DM unlock unverifiable (attempt ${attempts}/${UNLOCK_GATE_MAX_ATTEMPTS}) for @${senderId}`)
-                                                    const result = await sendCardDM(user.access_token, { id: senderId }, buildFollowGateCard({ username: user.username, ruleId: match.id, subtitle: `Please follow @${user.username} to see this!` }))
+                                                    const result = await sendCardDM(user.access_token, { id: senderId }, buildFollowGateCard({ username: user.username, ruleId: match.id, subtitle: `İçeriği görmek için @${user.username} hesabını takip et.` }))
                                                     const conv = await incomingSaved
                                                     if (result?.ok && conv) {
                                                       try {
@@ -795,7 +817,7 @@ export async function POST(request: NextRequest) {
                         } else if (followResult.follows === false) {
                           await clearUnlockAttempts(attemptKey)
                           console.log(`[webhook] 🔒 DM follower gate: @${senderId} doesn't follow @${user.username}`)
-                          const result = await sendCardDM(user.access_token, { id: senderId }, buildFollowGateCard({ username: user.username, ruleId: match.id, subtitle: `Please follow @${user.username} to see this!` }))
+                          const result = await sendCardDM(user.access_token, { id: senderId }, buildFollowGateCard({ username: user.username, ruleId: match.id, subtitle: `İçeriği görmek için @${user.username} hesabını takip et.` }))
                           const conv = await incomingSaved
                           if (result?.ok && conv) {
                             try {
@@ -819,7 +841,7 @@ export async function POST(request: NextRequest) {
                           const isAuthError = followResult.error === 'auth'
                           if (isAuthError) {
                             console.warn(`[webhook] ⚠️ DM follower gate auth failure for @${senderId}; sending gate`)
-                            const result = await sendCardDM(user.access_token, { id: senderId }, buildFollowGateCard({ username: user.username, ruleId: match.id, title: "❌ Verification Failed", subtitle: `We can't verify your follow status. Please follow @${user.username} and try again.` }))
+                            const result = await sendCardDM(user.access_token, { id: senderId }, buildFollowGateCard({ username: user.username, ruleId: match.id, title: "❌ Doğrulanamadı", subtitle: `Takibini doğrulayamadık. @${user.username} hesabını takip edip tekrar dene.` }))
                             const conv = await incomingSaved
                             if (result?.ok && conv) {
                               try {
