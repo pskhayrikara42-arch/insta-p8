@@ -96,6 +96,15 @@ function normalizeTr(s: string): string {
     .trim()
 }
 
+// Bir otomasyon birden çok gönderiye bağlanabilir: specific_media_id = "id1,id2,..."
+function onMedia(a: any, mediaId: string): boolean {
+  return String(a.specific_media_id || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .includes(String(mediaId))
+}
+
 function keywordMatches(triggerValue: string, text: string): boolean {
   const t = normalizeTr(text)
   return triggerValue
@@ -317,12 +326,12 @@ export async function POST(request: NextRequest) {
 
           // Priority: specific post reply-all → specific post keyword → global keyword
           let match = commentAutomations.find(
-            (a: any) => a.specific_media_id === mediaId && a.trigger_type === "reply_all",
+            (a: any) => onMedia(a, mediaId) && a.trigger_type === "reply_all",
           )
           if (!match) {
             match = commentAutomations.find(
               (a: any) =>
-                a.specific_media_id === mediaId &&
+                onMedia(a, mediaId) &&
                 a.trigger_type === "keyword" &&
                 keywordMatches(a.trigger_value, commentText),
             )
