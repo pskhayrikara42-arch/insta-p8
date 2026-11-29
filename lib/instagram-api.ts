@@ -133,8 +133,8 @@ export function buildFollowGateCard(params: {
  */
 export function buildCommentGateCard(username: string): IGCard {
   return {
-    title: "Takip et ve yorumu tekrar yaz 🙏",
-    subtitle: "Takip ettikten sonra videoya aynı yorumu bir kez daha yaz, içerik hemen gelir.",
+    title: "Beni şu an takip etmiyorsun 🙏",
+    subtitle: "Bu yüzden içeriği alamadın. Önce takip et, sonra videoya tekrar yorum yaz.",
     buttons: [{ type: "web_url", url: `https://instagram.com/${username}`, title: "Takip et" }],
   }
 }
