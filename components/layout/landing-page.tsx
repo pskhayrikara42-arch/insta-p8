@@ -23,9 +23,16 @@ export function LandingPage() {
   }, [])
 
   const handleLogin = () => {
-    // Instagram Business Login (Instagram API with Instagram Login). client_id must be the
-    // Instagram app ID from the Instagram product page, not the parent Meta app ID.
-    window.location.href = `https://www.instagram.com/oauth/authorize?enable_fb_login=0&force_authentication=1&client_id=${process.env.NEXT_PUBLIC_INSTAGRAM_APP_ID}&redirect_uri=${process.env.NEXT_PUBLIC_INSTAGRAM_REDIRECT_URI}&response_type=code&scope=instagram_business_basic%2Cinstagram_business_manage_messages%2Cinstagram_business_manage_comments`
+    // Instagram API with Unified login (Facebook Login for Business). client_id = Meta app ID,
+    // config_id = "API setup with Unified login" sayfasındaki yapılandırma.
+    const params = new URLSearchParams({
+      client_id: process.env.NEXT_PUBLIC_META_APP_ID || "",
+      config_id: process.env.NEXT_PUBLIC_META_CONFIG_ID || "",
+      redirect_uri: process.env.NEXT_PUBLIC_INSTAGRAM_REDIRECT_URI || "",
+      response_type: "code",
+      override_default_response_type: "true",
+    })
+    window.location.href = `https://www.facebook.com/v24.0/dialog/oauth?${params.toString()}`
   }
 
   const handleTestLogin = () => {
