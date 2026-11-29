@@ -1,4 +1,43 @@
-const GRAPH = "https://graph.instagram.com/v24.0"
+// Unified login (Meta, Ekim 2026 sonrası yeni uygulamalar): sistem kullanıcısı
+// token'ı graph.facebook.com üzerinde çalışır; "me" sistem kullanıcısıdır,
+// bu yüzden "me/..." yolları Instagram hesap kimliğine çevrilir.
+export const GRAPH = `https://graph.facebook.com/${process.env.META_GRAPH_VERSION || "v24.0"}`
+
+const igIdCache = new Map<string, string>()
+
+export function rememberIgId(token: string, igId: string) {
+  igIdCache.set(token, igId)
+}
+
+export async function resolveIgId(token: string): Promise<string | null> {
+  if (process.env.INSTAGRAM_ACCOUNT_ID) return process.env.INSTAGRAM_ACCOUNT_ID
+  const cached = igIdCache.get(token)
+  if (cached) return cached
+  try {
+    const res = await fetch(
+      `${GRAPH}/me/assigned_instagram_accounts?fields=id,username&access_token=${encodeURIComponent(token)}`,
+      { signal: AbortSignal.timeout(8000) },
+    )
+    const json = await res.json()
+    const id = json?.data?.[0]?.id
+    if (id) {
+      igIdCache.set(token, String(id))
+      return String(id)
+    }
+    console.error("[ig-api] assigned_instagram_accounts:", JSON.stringify(json))
+  } catch (e) {
+    console.error("[ig-api] resolveIgId failed:", e)
+  }
+  return null
+}
+
+/** "me/xyz" -> "{igId}/xyz" (Unified login'de me = sistem kullanıcısı). */
+export async function igPath(path: string, token: string): Promise<string> {
+  if (!path.startsWith("me/") && path !== "me") return path
+  const igId = await resolveIgId(token)
+  if (!igId) return path
+  return path === "me" ? igId : `${igId}/${path.slice(3)}`
+}
 
 export interface IGButton {
   type: "web_url" | "postback"
@@ -27,7 +66,8 @@ export interface SendResult {
 
 async function post(path: string, token: string, body: any): Promise<SendResult> {
   try {
-    const res = await fetch(`${GRAPH}/${path}?access_token=${encodeURIComponent(token)}`, {
+    const realPath = await igPath(path, token)
+    const res = await fetch(`${GRAPH}/${realPath}?access_token=${encodeURIComponent(token)}`, {
       method: "POST",
       signal: AbortSignal.timeout(15000),
       headers: { "Content-Type": "application/json" },
