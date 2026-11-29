@@ -1,3 +1,4 @@
+import { GRAPH, resolveIgId } from "@/lib/instagram-api"
 import { type NextRequest, NextResponse } from "next/server"
 import { getSupabaseServerClient } from "@/lib/supabase-server"
 
@@ -34,7 +35,7 @@ export async function POST(request: NextRequest) {
 
         // 3. Send to Instagram
         const res = await fetch(
-            `https://graph.instagram.com/v24.0/me/messages?access_token=${user.access_token}`,
+            `${GRAPH}/${await resolveIgId(user.access_token)}/messages?access_token=${encodeURIComponent(user.access_token)}`,
             {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
