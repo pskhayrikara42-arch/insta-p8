@@ -127,6 +127,18 @@ export function buildFollowGateCard(params: {
   }
 }
 
+/**
+ * Yorum için takip kartı: Meta, takip etmeyen kişinin düğme tıklamasını webhook'a
+ * iletmediği için "Takip ettim" düğmesi yok. Kişi takip edip yorumu tekrar yazar.
+ */
+export function buildCommentGateCard(username: string): IGCard {
+  return {
+    title: "Önce takip et 🙏",
+    subtitle: "Takip et, sonra videoya aynı yorumu tekrar yaz; içerik hemen gelir.",
+    buttons: [{ type: "web_url", url: `https://instagram.com/${username}`, title: "Takip et" }],
+  }
+}
+
 export async function sendTextDM(
   token: string,
   recipient: { id?: string; comment_id?: string },
