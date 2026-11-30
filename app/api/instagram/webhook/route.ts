@@ -311,13 +311,17 @@ export async function POST(request: NextRequest) {
         .eq("user_id", user.id)
         .eq("is_active", true)
 
-      if (!automations?.length) continue
+      if (!automations?.length) {
+        console.log(`[webhook] ⚪ No active automations for user ${user.id}`)
+        continue
+      }
 
       // ============================================================
       //  PART A: COMMENTS
       // ============================================================
       if (entry.changes) {
         for (const change of entry.changes) {
+          console.log(`[webhook] 💬 change field=${change.field} media=${change.value?.media?.id || "-"} parent=${change.value?.parent_id || "-"} text="${String(change.value?.text || "").slice(0, 40)}"`)
           if (change.field !== "comments" || !change.value?.text) continue
 
           const commentId = change.value.id
@@ -350,12 +354,18 @@ export async function POST(request: NextRequest) {
                 keywordMatches(a.trigger_value, commentText),
             )
           }
-          if (!match) continue
+          if (!match) {
+            console.log(`[webhook] ⚪ No comment automation matched (media=${mediaId})`)
+            continue
+          }
 
                     const content = parseContent(match.response_content)
 
                     // Skip nested replies unless user opted in
-                    if (parentId && content.include_replies !== true) continue
+                    if (parentId && content.include_replies !== true) {
+                      console.log(`[webhook] ⚪ Skipped nested reply for "${match.name}"`)
+                      continue
+                    }
 
                     console.log(`[webhook] ✅ Comment match: "${match.name}"`)
 
