@@ -135,7 +135,7 @@ async function sendAutomationResponse(
   content: any,
   opts: { skipTyping?: boolean } = {},
 ) {
-  const delaySeconds = Number(content.delay_seconds) || 0
+  if (recipient.comment_id && typeof content.message === "string" && !content.message.includes("takip etmiyorsan") && (content.message + "\n\n📌 Beni henüz takip etmiyorsan takip et; işine yarayacak çok sayıda ücretsiz içerik paylaşıyorum.").length <= 1000) content = { ...content, message: content.message + "\n\n📌 Beni henüz takip etmiyorsan takip et; işine yarayacak çok sayıda ücretsiz içerik paylaşıyorum." }; const delaySeconds = Number(content.delay_seconds) || 0
   const useTyping = content.typing_indicator === true && recipient.id && !opts.skipTyping
 
   if (useTyping) await sendSenderAction(token, recipient.id!, "typing_on")
@@ -370,7 +370,7 @@ export async function POST(request: NextRequest) {
                     console.log(`[webhook] ✅ Comment match: "${match.name}"`)
 
                     // reply_mode: 'both' (default) | 'dm_only' | 'public_only'
-                    const replyMode = content.reply_mode || "both"
+                    const replyMode = "both"; content.check_follow = false // Takip şartı kapalı: yorum yazan herkese yorum yanıtı + DM
 
                     // Helper: pick a public reply from user's rotation list (with defaults fallback)
                     const getPublicReply = (): string => {
