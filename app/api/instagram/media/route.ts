@@ -28,7 +28,7 @@ export async function GET(request: NextRequest) {
     const igId = await resolveIgId(user.access_token)
     const url = `${GRAPH}/${igId}/media?fields=id,caption,media_type,media_url,thumbnail_url,permalink,timestamp&limit=24&access_token=${encodeURIComponent(user.access_token)}`
 
-    console.log("[v0] Fetching Media from:", url)
+    console.log("[v0] Fetching Media from:", url.replace(/access_token=[^&]+/, "access_token=***"))
 
     const res = await fetch(url, { cache: 'no-store' })
     const data = await res.json()
