@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     secure: true,
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24 * 60,
+    maxAge: 60 * 60 * 24 * 400, // 400 gün (tarayıcı üst sınırı)
   })
   return res
 }
