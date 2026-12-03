@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
     const me = String(user.username || "").toLowerCase()
 
     const comments: any[] = []
-    let url: string | null = `${GRAPH}/${media_id}/comments?fields=id,text,username,timestamp,replies.limit(50){username,timestamp}&limit=50&access_token=${encodeURIComponent(tok)}`
+    let url: string | null = `${GRAPH}/${media_id}/comments?fields=id,text,username,timestamp,replies.limit(50){username,timestamp,text}&limit=50&access_token=${encodeURIComponent(tok)}`
     for (let i = 0; url && i < 40; i++) {
       const r = await fetch(url, { signal: AbortSignal.timeout(15000) })
       const j = await r.json()
@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
       // Yeniden deneme kipi: yorum yanıtı verilmiş ama DM'i (hız sınırı yüzünden) gitmemiş olabilecek yorumlar
       if (retry_dm_since) {
         const since = new Date(retry_dm_since).getTime()
-        const recent = mine.some((x: any) => x.timestamp && new Date(x.timestamp).getTime() >= since)
+        const recent = mine.some((x: any) => x.timestamp && new Date(x.timestamp).getTime() >= since && String(x.text || "").includes("DM'de"))
         if (!recent) { out.already++; continue }
         if (dry || out.sent + out.failed >= limit) { out.remaining++; if (dry) out.items.push({ u: c.username, t: String(c.text || "").slice(0, 40) }); continue }
         const dm = await sendTextDM(tok, { comment_id: c.id }, message)
