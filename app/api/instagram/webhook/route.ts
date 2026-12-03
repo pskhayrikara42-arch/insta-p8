@@ -446,17 +446,20 @@ export async function POST(request: NextRequest) {
                         }
                       }
                     } else {
-                      // No follower check required — send normally
-                      if (replyMode !== "dm_only") {
-                        await replyToComment(user.access_token, commentId, getPublicReply())
-                      }
+                      // No follower check required — önce DM, sonra yorum yanıtı (4 Ara: hız sınırında "DM'de" yanıtı DM'siz kalmasın)
+                      let dmRes: any = { ok: true }
                       if (replyMode !== "public_only") {
-                        await sendAutomationResponse(
+                        dmRes = await sendAutomationResponse(
                           user.access_token,
                           { comment_id: commentId },
                           content,
                           { skipTyping: true },
                         )
+                      }
+                      const rateLimited = !dmRes?.ok && [4, 17, 32, 613].includes(Number(dmRes?.error?.code))
+                      if (rateLimited) console.warn(`[webhook] ⏳ DM hız sınırı (code ${dmRes?.error?.code}); yorum yanıtı yazılmadı, backfill tamamlar`)
+                      if (replyMode !== "dm_only" && !rateLimited) {
+                        await replyToComment(user.access_token, commentId, getPublicReply())
                       }
                     }
         }
